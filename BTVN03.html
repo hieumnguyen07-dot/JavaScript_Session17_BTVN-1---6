@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thêm công việc mới & lưu vào localStorage</title>
+</head>
+<body>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f9f9f9; 
+            display: flex; 
+            justify-content: center; 
+            padding-top: 40px; 
+        }
+        .container { 
+            width: 550px; 
+            background: #fff; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+        }
+        .header {
+             background-color: #c62828; 
+             color: white; 
+             text-align: center; 
+             padding: 25px; 
+        }
+        .header h1 { 
+            margin: 0; 
+            font-size: 26px; 
+        }
+        .header p { 
+            margin: 8px 0 0; 
+            font-size: 14px; 
+            opacity: 0.9; 
+        }
+        .input-group {
+            display: flex;
+            padding: 20px;
+            background-color: #fffdec;
+            gap: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+        }
+        input[type="text"]:focus { border-color: #ff9800; }
+        #add-btn {
+            padding: 10px 25px;
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        #add-btn:hover { background-color: #e68a00; }
+
+        .todo-list { padding: 20px; list-style: none; margin: 0; }
+        .todo-item {
+            background-color: #fffdec;
+            margin-bottom: 12px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            border-left: 6px solid #ff9800;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        .todo-item:hover { transform: translateX(5px); filter: brightness(0.95); }
+        .icon { 
+            width: 24px; 
+            height: 24px; 
+            border: 2px solid #ccc; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            background: white; 
+        }
+        .todo-item.completed { 
+            background-color: #e8f5e9; 
+            border-left-color: #4caf50; 
+            text-decoration: line-through; 
+            color: #757575; 
+        }
+        .todo-item.completed .icon { 
+            background-color: #4caf50; 
+            border-color: #4caf50; 
+            color: white; 
+        }
+        .todo-item.completed .icon::after { 
+            content: "✓"; 
+            font-weight: bold; 
+            font-size: 14px; 
+        }
+        .footer { 
+            text-align: center; 
+            padding: 20px; 
+            font-size: 13px; 
+            color: #777; 
+            border-top: 1px solid #eee; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Công việc chuẩn bị Tết</h1>
+        <p>Thêm công việc mới & đánh dấu hoàn thành</p>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="todo-input" placeholder="Nhập công việc mới...">
+        <button id="add-btn">Thêm</button>
+    </div>
+
+    <div class="todo-list" id="todo-container"></div>
+
+    <div class="footer">
+        Mọi thay đổi (thêm / đánh dấu) được lưu tự động vào localStorage • Refresh để kiểm tra
+    </div>
+</div>
+<script>
+    const initialTodos = [
+        { id: 1, task: "Mua bánh chưng", done: false },
+        { id: 2, task: "Dọn nhà đón Tết", done: false },
+        { id: 3, task: "Gói bánh chưng", done: false },
+        { id: 4, task: "Trang trí nhà cửa bằng hoa mai, hoa đào", done: false },
+        { id: 5, task: "Mua phong bao lì xì", done: false },
+        { id: 6, task: "Chuẩn bị mâm ngũ quả", done: false },
+    ];
+    let myTodos = [];
+    const inputElement = document.getElementById('todo-input');
+    const addButton = document.getElementById('add-btn');
+
+    function initData() {
+        const stored = localStorage.getItem("myTodos");
+        myTodos = stored ? JSON.parse(stored) : initialTodos;
+        if (!stored) saveToStorage();
+        render();
+    }
+    function saveToStorage() {
+        localStorage.setItem("myTodos", JSON.stringify(myTodos));
+    }
+    function addNewTodo() {
+        const taskValue = inputElement.value.trim();
+        if (taskValue === "") {
+            alert("Vui lòng nhập nội dung công việc!");
+            return;
+        }
+        const newTodo = {
+            id: Date.now(),
+            task: taskValue,
+            done: false
+        };
+        myTodos.push(newTodo);
+        saveToStorage();
+        render();
+        inputElement.value = "";
+        inputElement.focus();
+    }
+    addButton.onclick = addNewTodo;
+
+    inputElement.onkeypress = (e) => {
+        if (e.key === 'Enter') addNewTodo();
+    };
+    function render() {
+        const container = document.getElementById('todo-container');
+        container.innerHTML = "";
+        myTodos.forEach(item => {
+            const div = document.createElement('div');
+            div.className = `todo-item ${item.done ? 'completed' : ''}`;
+            div.innerHTML = `<div class="icon"></div><span>${item.task}</span>`;
+            div.onclick = () => toggleTodo(item.id);
+            container.appendChild(div);
+        });
+    }
+    function toggleTodo(id) {
+        myTodos = myTodos.map(item => item.id === id ? { ...item, done: !item.done } : item);
+        saveToStorage();
+        render();
+    }
+    window.onload = initData;
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xóa toàn bộ danh sách & hiển thị thống kê cơ bản</title>
+</head>
+<style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9f9f9;
+            display: flex;
+            justify-content: center;
+            padding-top: 40px;
+        }
+        .container {
+            width: 550px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .header {
+            background-color: #c62828;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+        .header h1 { margin: 0; font-size: 26px; }
+        .header p { margin: 8px 0 0; font-size: 14px; opacity: 0.9; }
+        .todo-list {
+            padding: 20px;
+            list-style: none;
+            margin: 0;
+        }
+        .todo-item {
+            background-color: #fffdec;
+            margin-bottom: 12px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            border-left: 6px solid #ff9800;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        .todo-item:hover {
+            transform: translateX(5px);
+            filter: brightness(0.95);
+        }
+        .icon {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        .todo-item.completed {
+            background-color: #e8f5e9;
+            border-left-color: #4caf50;
+            text-decoration: line-through;
+            color: #757575;
+        }
+
+        .todo-item.completed .icon {
+            background-color: #4caf50;
+            border-color: #4caf50;
+            color: white;
+        }
+
+        .todo-item.completed .icon::after {
+            content: "✓";
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 13px;
+            color: #777;
+            border-top: 1px solid #eee;
+        }
+    </style>
+<body>
+    <div class="container">
+    <div class="header">
+        <h1>Công việc chuẩn bị Tết</h1>
+        <p>Quản lý toàn diện danh sách</p>
+    </div>
+
+    <div id="stats-area" class="stats-bar"></div>
+
+    <div class="input-group">
+        <input type="text" id="todo-input" placeholder="Nhập công việc mới...">
+        <button id="add-btn">Thêm</button>
+        <button id="clear-all-btn">Xóa toàn bộ</button>
+    </div>
+
+    <div class="todo-list" id="todo-container"></div>
+
+    <div class="footer">
+        Mọi thay đổi được lưu tự động vào localStorage • Refresh để kiểm tra
+    </div>
+</div>
+
+<script>
+    const initialTodos = [
+        { id: 1, task: "Mua bánh chưng", done: false },
+        { id: 2, task: "Dọn nhà đón Tết", done: false },
+        { id: 3, task: "Gói bánh chưng", done: false },
+        { id: 4, task: "Trang trí nhà cửa bằng hoa mai, hoa đào", done: false }
+    ];
+
+    let myTodos = [];
+    let editingId = null;
+
+    function initData() {
+        const stored = localStorage.getItem("myTodos");
+        myTodos = stored ? JSON.parse(stored) : initialTodos;
+        if (!stored) saveToStorage();
+        render();
+    }
+
+    function saveToStorage() {
+        localStorage.setItem("myTodos", JSON.stringify(myTodos));
+    }
+
+    function updateStats() {
+        const total = myTodos.length;
+        const completed = myTodos.filter(t => t.done).length;
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        
+        document.getElementById('stats-area').innerHTML = 
+            `Tổng công việc: ${total} | Đã hoàn thành: ${completed} (${percent}%)`;
+    }
+
+    function clearAllTodos() {
+        const isConfirm = window.confirm("Bạn có chắc chắn muốn xóa TOÀN BỘ công việc chuẩn bị Tết không?\nHành động này không thể hoàn tác.");
+        if (isConfirm) {
+            myTodos = [];
+            saveToStorage();
+            render();
+        }
+    }
+
+    function render() {
+        updateStats();
+        const container = document.getElementById('todo-container');
+        container.innerHTML = "";
+        
+        if (myTodos.length === 0) {
+            container.innerHTML = `<div class="empty-msg">Chưa có công việc nào. Hãy thêm mới nhé!</div>`;
+            return;
+        }
+
+        myTodos.forEach(item => {
+            const isEditing = (item.id === editingId);
+            const div = document.createElement('div');
+            div.className = `todo-item ${item.done ? 'completed' : ''}`;
+            
+            let taskContentHTML = isEditing 
+                ? `<input type="text" class="edit-input" value="${item.task}">` 
+                : `<span>${item.task}</span>`;
+
+            div.innerHTML = `
+                <div class="task-content">
+                    <div class="icon"></div>
+                    ${taskContentHTML}
+                </div>
+                <div class="action-btns">
+                    <button class="btn-icon edit-btn">✏️</button>
+                    <button class="btn-icon delete-btn">🗑️</button>
+                </div>
+            `;
+
+            if (isEditing) {
+                const input = div.querySelector('.edit-input');
+                setTimeout(() => { input.focus(); input.select(); }, 0);
+                input.onkeydown = (e) => {
+                    if (e.key === 'Enter') saveEdit(item.id, input.value);
+                    if (e.key === 'Escape') { editingId = null; render(); }
+                };
+                input.onclick = (e) => e.stopPropagation();
+            } else {
+                div.onclick = () => toggleTodo(item.id);
+            }
+
+            div.querySelector('.edit-btn').onclick = (e) => {
+                e.stopPropagation();
+                editingId = item.id;
+                render();
+            };
+
+            div.querySelector('.delete-btn').onclick = (e) => {
+                e.stopPropagation();
+                if (window.confirm(`Xóa công việc: "${item.task}"?`)) {
+                    myTodos = myTodos.filter(t => t.id !== item.id);
+                    saveToStorage();
+                    render();
+                }
+            };
+
+            container.appendChild(div);
+        });
+    }
+
+    function saveEdit(id, newValue) {
+        const val = newValue.trim();
+        if (val === "") {
+            alert("Không được để trống tên công việc!");
+            return;
+        }
+        myTodos = myTodos.map(t => t.id === id ? { ...t, task: val } : t);
+        editingId = null;
+        saveToStorage();
+        render();
+    }
+
+    function toggleTodo(id) {
+        myTodos = myTodos.map(t => t.id === id ? { ...t, done: !t.done } : t);
+        saveToStorage();
+        render();
+    }
+
+    document.getElementById('add-btn').onclick = function() {
+        const input = document.getElementById('todo-input');
+        if (input.value.trim() === "") return;
+        myTodos.push({ id: Date.now(), task: input.value.trim(), done: false });
+        saveToStorage();
+        render();
+        input.value = "";
+    };
+
+    document.getElementById('todo-input').onkeypress = (e) => { if (e.key === 'Enter') document.getElementById('add-btn').click(); };
+    document.getElementById('clear-all-btn').onclick = clearAllTodos;
+
+    window.onload = initData;
+</script>
+</body>
+</html>
